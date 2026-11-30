@@ -1,0 +1,24 @@
+name: Rename key in PR titles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Replace MOBL- with MOBLPROJ- in PR titles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/pulls?state=all&per_page=100" \
+            --jq '.[] | select(.title | contains("MOBL-")) | "\(.number)\t\(.title)"' |
+          while IFS=$'\t' read -r num title; do
+            new_title="${title//MOBL-/MOBLPROJ-}"
+            gh api --method PATCH "repos/$REPO/pulls/$num" -f title="$new_title"
+            echo "PR #$num: $new_title"
+          done
