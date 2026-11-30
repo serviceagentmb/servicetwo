@@ -1,0 +1,23 @@
+name: Check PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  check-title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Jira key in PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if echo "$PR_TITLE" | grep -Eq '(^|[^A-Za-z])MOBL-[0-9]+'; then
+            echo "Old key MOBL- found in the title: $PR_TITLE"
+            exit 1
+          fi
+          if ! echo "$PR_TITLE" | grep -Eq 'MOBLPROJ-[0-9]+'; then
+            echo "Title must contain a key like MOBLPROJ-123"
+            exit 1
+          fi
+          echo "Title is OK"
